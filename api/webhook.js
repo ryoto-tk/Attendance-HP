@@ -96,7 +96,7 @@ module.exports = async (req, res) => {
 
       // オンボーディングトークンを生成
       const onboardingToken = generateToken();
-      const onboardingUrl = `https://attendance-three-rose.vercel.app/customer-onboarding.html?token=${onboardingToken}`;
+      const onboardingUrl = `https://www.attendance1.com/customer-onboarding.html?token=${onboardingToken}`;
 
       // saasCustomers に保存（既存レコードがあれば merge、なければ新規作成）
       await customerRef.set({
