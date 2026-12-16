@@ -25,7 +25,7 @@
     }
   </script>
 </head>
-<body class="bg-mist font-sans min-h-screen flex flex-col items-center justify-center px-5">
+<body class="bg-mist font-sans min-h-screen flex flex-col items-center justify-center px-5 py-16">
 
   <!-- Header -->
   <a href="/" class="absolute top-6 left-6 flex items-center gap-2 font-bold text-navy">
@@ -44,8 +44,23 @@
     <h1 class="text-3xl font-bold text-navy sm:text-4xl">お申し込みありがとうございます！</h1>
     <p class="mt-4 text-lg text-navy/70">1ヶ月間の無料トライアルが開始されました。</p>
 
+    <!-- 最重要：次にやること -->
+    <div class="mt-8 rounded-2xl border-2 border-punch bg-white p-6 text-left shadow-sm sm:p-8">
+      <p class="text-xs font-bold tracking-wider text-punch-dark">NEXT STEP</p>
+      <h2 class="mt-1 text-lg font-bold text-navy">メールから「利用登録」を完了してください</h2>
+      <p class="mt-3 text-sm leading-relaxed text-navy/80">
+        ご登録のメールアドレスに、<strong>「【Attendance】ご登録ありがとうございます！利用登録を完了してください」</strong>というメールをお送りしました（数分以内に届きます）。
+        メール内のボタンから、企業情報と従業員の登録を行うと、すぐにご利用いただけます。
+      </p>
+      <p class="mt-3 text-xs leading-relaxed text-navy/60">
+        ※ 届かない場合は、迷惑メールフォルダをご確認ください。それでも届かない場合は
+        <a href="mailto:attendance.support1@gmail.com" class="underline underline-offset-4">attendance.support1@gmail.com</a>
+        までご連絡ください。
+      </p>
+    </div>
+
     <!-- Details card -->
-    <div class="mt-8 rounded-2xl bg-white p-6 text-left shadow-sm sm:p-8">
+    <div class="mt-6 rounded-2xl bg-white p-6 text-left shadow-sm sm:p-8">
       <h2 class="font-bold text-navy">お申し込み内容</h2>
       <dl class="mt-4 divide-y divide-mist-300 text-sm">
         <div class="flex justify-between py-3">
@@ -67,30 +82,20 @@
       </dl>
     </div>
 
-    <!-- Next steps -->
-    <div class="mt-6 rounded-2xl border border-punch/20 bg-punch/5 p-6 text-left sm:p-8">
-      <h2 class="font-bold text-navy">次のステップ</h2>
-      <ul class="mt-4 space-y-3 text-sm text-navy/80">
-        <li class="flex items-start gap-3">
-          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-punch text-white text-xs font-bold">1</span>
-          登録いただいたメールアドレスにStripeから領収書が届きます
-        </li>
-        <li class="flex items-start gap-3">
-          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-punch text-white text-xs font-bold">2</span>
-          <span>アカウント設定の詳細を <a href="mailto:attendance.support1@gmail.com" class="underline underline-offset-4">attendance.support1@gmail.com</a> からご案内します（2営業日以内）</span>
-        </li>
-        <li class="flex items-start gap-3">
-          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-punch text-white text-xs font-bold">3</span>
-          トライアル期間中にご不明な点はいつでもメールでお問い合わせください
-        </li>
-      </ul>
-    </div>
-
     <!-- Warning -->
     <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-left text-sm text-amber-800">
       <p class="font-semibold">⚠️ 解約についてのご注意</p>
-      <p class="mt-1">継続をご希望でない場合は、<strong>月末（23:59）まで</strong>に解約手続きをお願いします。月末を過ぎると翌月分の料金が発生します。</p>
+      <p class="mt-1">
+        継続をご希望でない場合は、上記の<strong>解約期限までに</strong>解約手続きをお願いします。
+        無料トライアルは<strong id="trialEndText">30日後</strong>に終了し、終了と同時に月額料金のお支払いが始まります。
+      </p>
     </div>
+
+    <!-- その他 -->
+    <p class="mt-6 text-left text-xs leading-relaxed text-navy/60">
+      ・トライアル終了後の初回お支払い時に、Stripeから領収書がメールで届きます。<br>
+      ・ご不明な点は、トライアル期間中もいつでもメールでお問い合わせください。
+    </p>
 
     <a href="/" class="mt-8 inline-flex items-center justify-center rounded-lg bg-navy px-8 py-4 font-semibold text-white transition hover:bg-navy-700">
       トップページに戻る
@@ -103,18 +108,21 @@
     const users = parseInt(params.get('users') || '0', 10);
     const amount = parseInt(params.get('amount') || '0', 10);
 
+    const fmt = (d) => d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+
     if (users) {
       document.getElementById('planUsers').textContent = users + '名プラン';
       document.getElementById('planAmount').textContent = amount.toLocaleString('ja-JP') + '円（税抜）/ 月';
 
-      // 解約期限（今日から30日後の月末）
+      // Stripeの設定は trial_period_days: 30。トライアル終了日＝今日から30日後。
+      // 初回請求はその日に発生するため、解約期限は「終了日の前日 23:59」とする。
       const trialEnd = new Date();
       trialEnd.setDate(trialEnd.getDate() + 30);
-      const cancelDeadline = new Date(trialEnd.getFullYear(), trialEnd.getMonth() + 1, 0); // 月末
-      document.getElementById('cancelDate').textContent =
-        cancelDeadline.getFullYear() + '年' +
-        (cancelDeadline.getMonth() + 1) + '月' +
-        cancelDeadline.getDate() + '日（23:59）まで';
+      const cancelDeadline = new Date(trialEnd);
+      cancelDeadline.setDate(cancelDeadline.getDate() - 1);
+
+      document.getElementById('cancelDate').textContent = fmt(cancelDeadline) + '（23:59）まで';
+      document.getElementById('trialEndText').textContent = fmt(trialEnd);
     }
   </script>
 </body>
